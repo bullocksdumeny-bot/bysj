@@ -8,7 +8,7 @@ const auth = useAuthStore()
 const router = useRouter()
 const route = useRoute()
 const loading = ref(false)
-const form = reactive({ username: 'admin', password: 'Campus123!' })
+const form = reactive({ username: '', password: '' })
 
 async function submit() {
   loading.value = true
@@ -49,4 +49,3 @@ async function submit() {
     </el-card>
   </main>
 </template>
-

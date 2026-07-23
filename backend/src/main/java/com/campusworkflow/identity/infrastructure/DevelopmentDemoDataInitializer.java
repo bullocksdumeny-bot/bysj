@@ -11,7 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Component
 @Profile("dev")
 public class DevelopmentDemoDataInitializer implements ApplicationRunner {
-    private static final String DEVELOPMENT_PASSWORD = "Campus123!";
+    private static final String DEVELOPMENT_PASSWORD = System.getenv("DEMO_PASSWORD");
 
     private final JdbcTemplate jdbcTemplate;
     private final PasswordEncoder passwordEncoder;
@@ -24,6 +24,9 @@ public class DevelopmentDemoDataInitializer implements ApplicationRunner {
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
+        if (DEVELOPMENT_PASSWORD == null || DEVELOPMENT_PASSWORD.isBlank()) {
+            return;
+        }
         createUserWithRole("admin", "系统管理员", "SYSTEM_ADMIN");
         createUserWithRole("leader", "计算机学院负责人", "DEPARTMENT_LEADER");
         createUserWithRole("student", "演示学生", "STUDENT");

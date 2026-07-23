@@ -34,7 +34,12 @@ public final class WorkflowRequests {
     }
 
     public record Publish(
-            boolean confirmWarnings
+            boolean confirmWarnings, @Size(max=1000) String reviewComment
     ) {
+        public Publish(boolean confirmWarnings) { this(confirmWarnings, null); }
     }
+
+    public record TestResult(@Size(max=1000) String comment) { }
+
+    public record Review(@Size(max=1000) String comment) { }
 }

@@ -56,6 +56,19 @@ class WorkflowDefinitionPublicationTest {
         verify(mapper).updateById(published);
     }
 
+    @Test
+    void designerCannotPublishOwnVersion() {
+        WorkflowDefinition definition = new WorkflowDefinition();
+        definition.setId(2L); definition.setCode("TEST_PROCESS"); definition.setName("Test");
+        definition.setStatus("PENDING_REVIEW"); definition.setLifecycleStatus("PENDING_REVIEW");
+        definition.setCreatedBy(9L); definition.setDslJson("{}");
+        when(mapper.selectById(2L)).thenReturn(definition);
+        when(codec.read("{}")).thenReturn(dsl);
+        when(validator.validate(dsl)).thenReturn(ValidationReport.of("TEST_PROCESS", List.of()));
+        assertThatThrownBy(() -> service.publish(2L, new WorkflowRequests.Publish(true), actor))
+                .isInstanceOf(BusinessException.class).hasMessageContaining("own version");
+    }
+
     private void stub(ValidationReport report) {
         WorkflowDefinition definition = new WorkflowDefinition();
         definition.setId(1L);

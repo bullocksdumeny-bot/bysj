@@ -134,10 +134,14 @@ public class WorkflowRuntimeService {
     public RuntimeViews.Instance start(Long definitionId, RuntimeRequests.Start request,
                                        AuthenticatedUser applicant) {
         WorkflowDefinition definition = definitionMapper.selectById(definitionId);
-        if (definition == null || definition.getActiveVersionId() == null) {
+        if (definition == null || definition.getActiveVersionId() == null
+                || !"PUBLISHED".equals(definition.getStatus())) {
             throw new BusinessException(ErrorCode.NOT_FOUND, "Published process not found");
         }
         ProcessVersion processVersion = processVersionMapper.selectById(definition.getActiveVersionId());
+        if (processVersion == null || (processVersion.getLifecycleStatus() != null && !"PUBLISHED".equals(processVersion.getLifecycleStatus()))) {
+            throw new BusinessException(ErrorCode.CONFLICT, "Published process version is disabled");
+        }
         FormVersion formVersion = formVersionMapper.selectById(processVersion.getFormVersionId());
         FormSchema schema = schemaCodec.read(formVersion.getSchemaJson());
         var validation = formDataValidator.validate(schema, request.data(), applicant.id());

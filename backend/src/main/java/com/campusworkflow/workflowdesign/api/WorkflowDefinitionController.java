@@ -3,6 +3,7 @@ package com.campusworkflow.workflowdesign.api;
 import com.campusworkflow.common.api.ApiResponse;
 import com.campusworkflow.identity.security.AuthenticatedUser;
 import com.campusworkflow.workflowdesign.application.WorkflowDefinitionService;
+import com.campusworkflow.workflowdesign.application.WorkflowDiffService;
 import com.campusworkflow.workflowdesign.dsl.ProcessDsl;
 import jakarta.validation.Valid;
 import org.springframework.http.ContentDisposition;
@@ -27,9 +28,10 @@ import com.campusworkflow.workflowdesign.validation.ValidationReport;
 @RequestMapping("/api/v1/admin/processes")
 public class WorkflowDefinitionController {
     private final WorkflowDefinitionService service;
+    private final WorkflowDiffService diffService;
 
-    public WorkflowDefinitionController(WorkflowDefinitionService service) {
-        this.service = service;
+    public WorkflowDefinitionController(WorkflowDefinitionService service, WorkflowDiffService diffService) {
+        this.service = service; this.diffService = diffService;
     }
 
     @GetMapping
@@ -101,6 +103,22 @@ public class WorkflowDefinitionController {
         return ApiResponse.success(service.publish(id, request, user));
     }
 
+    @PostMapping("/{id}/ready-for-test")
+    @PreAuthorize("hasAuthority('workflow:design')")
+    public ApiResponse<WorkflowViews.Definition> readyForTest(@PathVariable Long id, @AuthenticationPrincipal AuthenticatedUser user) { return ApiResponse.success(service.readyForTest(id, user)); }
+
+    @PostMapping("/{id}/test-passed")
+    @PreAuthorize("hasAnyAuthority('workflow:test','workflow:design')")
+    public ApiResponse<WorkflowViews.Definition> testPassed(@PathVariable Long id, @RequestBody WorkflowRequests.TestResult request, @AuthenticationPrincipal AuthenticatedUser user) { return ApiResponse.success(service.testPassed(id, request, user)); }
+
+    @PostMapping("/{id}/submit-review")
+    @PreAuthorize("hasAuthority('workflow:design')")
+    public ApiResponse<WorkflowViews.Definition> submitReview(@PathVariable Long id, @RequestBody WorkflowRequests.Review request, @AuthenticationPrincipal AuthenticatedUser user) { return ApiResponse.success(service.submitReview(id, request, user)); }
+
+    @PostMapping("/{id}/disable")
+    @PreAuthorize("hasAuthority('workflow:review')")
+    public ApiResponse<WorkflowViews.Definition> disable(@PathVariable Long id, @AuthenticationPrincipal AuthenticatedUser user) { return ApiResponse.success(service.disable(id, user)); }
+
     @PostMapping("/{id}/revision")
     @PreAuthorize("hasAuthority('workflow:design')")
     public ApiResponse<WorkflowViews.Definition> createRevision(
@@ -127,5 +145,11 @@ public class WorkflowDefinitionController {
                 .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(dsl);
+    }
+
+    @GetMapping("/versions/{fromVersionId}/diff/{toVersionId}")
+    @PreAuthorize("hasAuthority('workflow:version:diff')")
+    public ApiResponse<WorkflowViews.Diff> diff(@PathVariable Long fromVersionId, @PathVariable Long toVersionId) {
+        return ApiResponse.success(diffService.diff(fromVersionId, toVersionId));
     }
 }

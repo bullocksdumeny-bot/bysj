@@ -35,7 +35,8 @@ export interface WorkflowDefinition {
   name: string
   description?: string
   formVersionId: number
-  status: 'DRAFT' | 'PUBLISHED'
+  status: 'DRAFT' | 'READY_FOR_TEST' | 'TEST_PASSED' | 'PENDING_REVIEW' | 'PUBLISHED' | 'DISABLED'
+  lifecycleStatus?: 'DRAFT' | 'READY_FOR_TEST' | 'TEST_PASSED' | 'PENDING_REVIEW' | 'PUBLISHED' | 'DISABLED'
   activeVersionId?: number
   dsl: ProcessDsl
   updatedAt?: string

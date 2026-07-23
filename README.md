@@ -132,6 +132,9 @@ WARNING 允许具备复核权限的管理员明确确认后继续。发布定义
 阶段七增加任务中心、转办/委托/催办、无候选人异常状态、自然时间节点时限以及数据库通知 outbox；
 设计和可靠性边界见 [docs/task-center.md](docs/task-center.md)。
 
+阶段八增加流程版本发布治理、审核隔离、停用和结构化版本差异，见
+[docs/release-governance.md](docs/release-governance.md)。
+
 真实 MySQL 集成测试默认不随普通单测连接外部服务。启动 Compose 依赖后可显式运行：
 
 完整测试分层、报告目录和缺少数据库时的失败行为见 [docs/testing.md](docs/testing.md)。推荐使用集成脚本：

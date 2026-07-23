@@ -55,8 +55,14 @@ async function publish() {
       '确认警告', { type: 'warning', confirmButtonText: '确认并发布' })
     confirmWarnings = true
   }
-  await http.post(`/admin/processes/${id.value}/publish`, { confirmWarnings })
+  await http.post(`/admin/processes/${id.value}/publish`, { confirmWarnings, reviewComment: '' })
   ElMessage.success('流程定义已发布并冻结')
+  await load()
+}
+
+async function transition(path: string, body = {}) {
+  await http.post(`/admin/processes/${id.value}/${path}`, body)
+  ElMessage.success('版本状态已更新')
   await load()
 }
 
@@ -72,8 +78,16 @@ onMounted(load)
       </div>
       <div>
         <el-button @click="exportReport">导出 JSON</el-button>
-        <el-button v-if="definition.status === 'DRAFT' && auth.hasPermission('workflow:review')"
+        <el-button v-if="definition.lifecycleStatus === 'DRAFT' && auth.hasPermission('workflow:design')"
+                   @click="transition('ready-for-test')">提交测试</el-button>
+        <el-button v-if="definition.lifecycleStatus === 'READY_FOR_TEST' && auth.hasPermission('workflow:test')"
+                   @click="transition('test-passed', { comment: '确定性验证通过' })">测试通过</el-button>
+        <el-button v-if="definition.lifecycleStatus === 'TEST_PASSED' && auth.hasPermission('workflow:design')"
+                   @click="transition('submit-review', { comment: '' })">提交审核</el-button>
+        <el-button v-if="definition.lifecycleStatus === 'PENDING_REVIEW' && auth.hasPermission('workflow:review')"
                    type="primary" :disabled="!report.publishable" @click="publish">发布</el-button>
+        <el-button v-if="definition.lifecycleStatus === 'PUBLISHED' && auth.hasPermission('workflow:review')"
+                   type="warning" @click="transition('disable')">停用</el-button>
       </div>
     </div>
     <div class="validation-summary">

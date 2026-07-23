@@ -1,4 +1,7 @@
 spring:
+  task:
+    scheduling:
+      enabled: false
   datasource:
     url: ${TEST_DB_URL:jdbc:mysql://localhost:3306/campus_workflow_test}
     username: ${TEST_DB_USERNAME:campus}
@@ -12,4 +15,3 @@ logging:
   level:
     root: WARN
     com.campusworkflow: INFO
-

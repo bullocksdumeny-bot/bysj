@@ -63,6 +63,7 @@ public class WorkflowDefinitionService {
         definition.setDescription(request.description());
         definition.setFormVersionId(request.dsl().formVersionId());
         definition.setStatus("DRAFT");
+        definition.setLifecycleStatus("DRAFT");
         definition.setDslJson(codec.write(request.dsl()));
         definition.setCreatedBy(actor.id());
         definition.setUpdatedBy(actor.id());
@@ -118,7 +119,12 @@ public class WorkflowDefinitionService {
     @Transactional
     public WorkflowViews.Definition publish(Long id, WorkflowRequests.Publish request, AuthenticatedUser actor) {
         WorkflowDefinition definition = required(id);
-        requireDraft(definition);
+        if (definition.getCreatedBy() != null && !"PENDING_REVIEW".equals(effectiveLifecycle(definition))) {
+            throw new BusinessException(ErrorCode.CONFLICT, "Only a pending review version can be published");
+        }
+        if (definition.getCreatedBy() != null && definition.getCreatedBy().equals(actor.id())) {
+            throw new BusinessException(ErrorCode.FORBIDDEN, "A designer cannot review their own version");
+        }
         ValidationReport report = validator.validate(codec.read(definition.getDslJson()));
         if (report.errorCount() > 0) {
             throw new BusinessException(ErrorCode.CONFLICT,
@@ -129,6 +135,7 @@ public class WorkflowDefinitionService {
                     "Warnings must be explicitly confirmed before publication");
         }
         definition.setStatus("PUBLISHED");
+        definition.setLifecycleStatus("PUBLISHED");
         definition.setPublishedBy(actor.id());
         definition.setPublishedAt(LocalDateTime.now());
         definition.setWarningsConfirmed(report.warningCount() > 0);
@@ -136,6 +143,14 @@ public class WorkflowDefinitionService {
         ProcessVersion version = new ProcessVersion();
         version.setProcessDefinitionId(definition.getId());
         version.setVersionNo(versionMapper.maxVersionNo(definition.getId()) + 1);
+        version.setLifecycleStatus("PUBLISHED");
+        version.setCreatedBy(definition.getCreatedBy());
+        version.setTestedBy(definition.getTestedBy());
+        version.setTestedAt(definition.getTestedAt());
+        version.setTestComment(definition.getTestComment());
+        version.setReviewedBy(actor.id());
+        version.setReviewedAt(LocalDateTime.now());
+        version.setReviewComment(request.reviewComment());
         version.setFormVersionId(definition.getFormVersionId());
         version.setDslJson(definition.getDslJson());
         version.setPublishedBy(actor.id());
@@ -153,12 +168,41 @@ public class WorkflowDefinitionService {
     }
 
     @Transactional
+    public WorkflowViews.Definition readyForTest(Long id, AuthenticatedUser actor) {
+        WorkflowDefinition definition = required(id); requireLifecycle(definition, "DRAFT");
+        ValidationReport report = validator.validate(codec.read(definition.getDslJson()));
+        if (report.errorCount() > 0) throw new BusinessException(ErrorCode.CONFLICT, "Validation errors must be fixed before testing");
+        definition.setLifecycleStatus("READY_FOR_TEST"); definition.setStatus("READY_FOR_TEST"); definition.setUpdatedBy(actor.id()); mapper.updateById(definition);
+        return view(definition);
+    }
+
+    @Transactional
+    public WorkflowViews.Definition testPassed(Long id, WorkflowRequests.TestResult request, AuthenticatedUser actor) {
+        WorkflowDefinition definition = required(id); requireLifecycle(definition, "READY_FOR_TEST");
+        definition.setLifecycleStatus("TEST_PASSED"); definition.setStatus("TEST_PASSED"); definition.setTestedBy(actor.id()); definition.setTestedAt(LocalDateTime.now()); definition.setTestComment(request.comment()); definition.setUpdatedBy(actor.id()); mapper.updateById(definition); return view(definition);
+    }
+
+    @Transactional
+    public WorkflowViews.Definition submitReview(Long id, WorkflowRequests.Review request, AuthenticatedUser actor) {
+        WorkflowDefinition definition = required(id); requireLifecycle(definition, "TEST_PASSED");
+        definition.setLifecycleStatus("PENDING_REVIEW"); definition.setStatus("PENDING_REVIEW"); definition.setReviewComment(request.comment()); definition.setUpdatedBy(actor.id()); mapper.updateById(definition); return view(definition);
+    }
+
+    @Transactional
+    public WorkflowViews.Definition disable(Long id, AuthenticatedUser actor) {
+        WorkflowDefinition definition = required(id);
+        if (!"PUBLISHED".equals(effectiveLifecycle(definition))) throw new BusinessException(ErrorCode.CONFLICT, "Only a published version can be disabled");
+        definition.setLifecycleStatus("DISABLED"); definition.setStatus("DISABLED"); definition.setUpdatedBy(actor.id()); mapper.updateById(definition); return view(definition);
+    }
+
+    @Transactional
     public WorkflowViews.Definition createRevision(Long id, AuthenticatedUser actor) {
         WorkflowDefinition definition = required(id);
         if (!"PUBLISHED".equals(definition.getStatus())) {
             throw new BusinessException(ErrorCode.CONFLICT, "Only a published definition can create a revision");
         }
         definition.setStatus("DRAFT");
+        definition.setLifecycleStatus("DRAFT");
         definition.setUpdatedBy(actor.id());
         if (mapper.updateById(definition) != 1) {
             throw new BusinessException(ErrorCode.CONFLICT, "Process definition was modified concurrently");
@@ -200,10 +244,18 @@ public class WorkflowDefinitionService {
         }
     }
 
+    private String effectiveLifecycle(WorkflowDefinition definition) {
+        return definition.getLifecycleStatus() == null ? definition.getStatus() : definition.getLifecycleStatus();
+    }
+
+    private void requireLifecycle(WorkflowDefinition definition, String expected) {
+        if (!expected.equals(effectiveLifecycle(definition))) throw new BusinessException(ErrorCode.CONFLICT, "Invalid version lifecycle state");
+    }
+
     private WorkflowViews.Definition view(WorkflowDefinition definition) {
         return new WorkflowViews.Definition(definition.getId(), definition.getCode(), definition.getName(),
-                definition.getDescription(), definition.getFormVersionId(), definition.getStatus(),
-                definition.getActiveVersionId(), codec.read(definition.getDslJson()),
-                definition.getUpdatedAt(), definition.getVersion());
+                definition.getDescription(), definition.getFormVersionId(), definition.getStatus(), effectiveLifecycle(definition),
+                definition.getActiveVersionId(), codec.read(definition.getDslJson()), definition.getUpdatedAt(), definition.getVersion(),
+                definition.getTestedBy(), definition.getTestedAt(), definition.getTestComment(), definition.getReviewComment());
     }
 }

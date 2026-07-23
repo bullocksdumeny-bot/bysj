@@ -16,6 +16,7 @@ public class WorkflowDefinition {
     private Long formVersionId;
     private Long activeVersionId;
     private String status;
+    private String lifecycleStatus;
     private String dslJson;
     private Long createdBy;
     private LocalDateTime createdAt;
@@ -24,6 +25,10 @@ public class WorkflowDefinition {
     private Long publishedBy;
     private LocalDateTime publishedAt;
     private Boolean warningsConfirmed;
+    private Long testedBy;
+    private LocalDateTime testedAt;
+    private String testComment;
+    private String reviewComment;
     @Version
     private Integer version;
 
@@ -41,6 +46,8 @@ public class WorkflowDefinition {
     public void setActiveVersionId(Long activeVersionId) { this.activeVersionId = activeVersionId; }
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
+    public String getLifecycleStatus() { return lifecycleStatus; }
+    public void setLifecycleStatus(String value) { this.lifecycleStatus = value; }
     public String getDslJson() { return dslJson; }
     public void setDslJson(String dslJson) { this.dslJson = dslJson; }
     public Long getCreatedBy() { return createdBy; }
@@ -57,6 +64,14 @@ public class WorkflowDefinition {
     public void setPublishedAt(LocalDateTime publishedAt) { this.publishedAt = publishedAt; }
     public Boolean getWarningsConfirmed() { return warningsConfirmed; }
     public void setWarningsConfirmed(Boolean warningsConfirmed) { this.warningsConfirmed = warningsConfirmed; }
+    public Long getTestedBy() { return testedBy; }
+    public void setTestedBy(Long value) { this.testedBy = value; }
+    public LocalDateTime getTestedAt() { return testedAt; }
+    public void setTestedAt(LocalDateTime value) { this.testedAt = value; }
+    public String getTestComment() { return testComment; }
+    public void setTestComment(String value) { this.testComment = value; }
+    public String getReviewComment() { return reviewComment; }
+    public void setReviewComment(String value) { this.reviewComment = value; }
     public Integer getVersion() { return version; }
     public void setVersion(Integer version) { this.version = version; }
 }

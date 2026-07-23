@@ -131,6 +131,22 @@ WARNING 允许具备复核权限的管理员明确确认后继续。发布定义
 
 真实 MySQL 集成测试默认不随普通单测连接外部服务。启动 Compose 依赖后可显式运行：
 
+完整测试分层、报告目录和缺少数据库时的失败行为见 [docs/testing.md](docs/testing.md)。推荐使用集成脚本：
+
+```powershell
+$env:TEST_DB_URL='jdbc:mysql://localhost:3306/campus_workflow?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false'
+$env:TEST_DB_USERNAME='campus'
+$env:TEST_DB_PASSWORD='change-me'
+$env:TEST_MYSQL_ADMIN_URL='jdbc:mysql://localhost:3306/'
+$env:TEST_MYSQL_ADMIN_USERNAME='root'
+$env:TEST_MYSQL_ADMIN_PASSWORD='change-root-password'
+./deploy/run-integration-tests.ps1
+```
+
+该脚本会启动 Compose 的 MySQL/Redis，并在缺少任一数据库变量时直接失败。
+
+也可在依赖已启动时手工运行：
+
 ```powershell
 $env:RUN_EXTERNAL_INTEGRATION='true'
 $env:TEST_DB_URL='jdbc:mysql://localhost:3306/campus_workflow?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false'

@@ -1,15 +1,16 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import LoginView from '../views/LoginView.vue'
-import AdminLayout from '../layouts/AdminLayout.vue'
-import StudentLayout from '../layouts/StudentLayout.vue'
-import EmptyWorkspace from '../views/EmptyWorkspace.vue'
-import IdentityAdminView from '../views/IdentityAdminView.vue'
-import FormDefinitionsView from '../views/FormDefinitionsView.vue'
-import FormCenterView from '../views/FormCenterView.vue'
-import ProcessDefinitionsView from '../views/ProcessDefinitionsView.vue'
-import ProcessValidationReportView from '../views/ProcessValidationReportView.vue'
-import TaskInboxView from '../views/TaskInboxView.vue'
 import { useAuthStore } from '../stores/auth'
+
+const LoginView = () => import('../views/LoginView.vue')
+const AdminLayout = () => import('../layouts/AdminLayout.vue')
+const StudentLayout = () => import('../layouts/StudentLayout.vue')
+const EmptyWorkspace = () => import('../views/EmptyWorkspace.vue')
+const IdentityAdminView = () => import('../views/IdentityAdminView.vue')
+const FormDefinitionsView = () => import('../views/FormDefinitionsView.vue')
+const FormCenterView = () => import('../views/FormCenterView.vue')
+const ProcessDefinitionsView = () => import('../views/ProcessDefinitionsView.vue')
+const ProcessValidationReportView = () => import('../views/ProcessValidationReportView.vue')
+const TaskInboxView = () => import('../views/TaskInboxView.vue')
 
 const router = createRouter({
   history: createWebHistory(),

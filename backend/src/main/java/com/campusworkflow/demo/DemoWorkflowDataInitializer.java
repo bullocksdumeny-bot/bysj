@@ -35,7 +35,7 @@ public class DemoWorkflowDataInitializer {
         process("DEMO_ACTIVITY", "demo/activity/process.json", forms.get("DEMO_ACTIVITY"));
     }
     private void ensureUsers(String password) {
-        String[][] users={{"designer","PROCESS_DESIGNER"},{"reviewer","PROCESS_REVIEWER"},{"student","STUDENT"},{"counselor","COUNSELOR"},{"college-leader","DEPARTMENT_LEADER"},{"lab-leader","DEPARTMENT_LEADER"},{"lab-admin","LAB_ADMIN"},{"safety-reviewer","PROCESS_REVIEWER"},{"venue-admin","LAB_ADMIN"},{"faculty-advisor","COUNSELOR"}};
+        String[][] users={{"designer","PROCESS_DESIGNER"},{"reviewer","PROCESS_REVIEWER"},{"student","STUDENT"},{"student2","STUDENT"},{"counselor","COUNSELOR"},{"college-leader","DEPARTMENT_LEADER"},{"lab-leader","DEPARTMENT_LEADER"},{"lab-admin","LAB_ADMIN"},{"safety-reviewer","PROCESS_REVIEWER"},{"venue-admin","LAB_ADMIN"},{"faculty-advisor","COUNSELOR"}};
         for(String[] u:users){jdbc.update("INSERT INTO identity_user(username,password_hash,display_name,enabled) SELECT ?,?,?,TRUE WHERE NOT EXISTS(SELECT 1 FROM identity_user WHERE username=?)",u[0],encoder.encode(password),u[0],u[0]); jdbc.update("INSERT INTO identity_user_role(user_id,role_id) SELECT u.id,r.id FROM identity_user u JOIN identity_role r ON r.code=? WHERE u.username=? AND NOT EXISTS(SELECT 1 FROM identity_user_role x WHERE x.user_id=u.id AND x.role_id=r.id)",u[1],u[0]);}
     }
     private FormSchema readForm(String path){try{FormSchema s=mapper.readValue(getClass().getClassLoader().getResourceAsStream(path),FormSchema.class); formValidator.validate(s); return s;}catch(IOException|RuntimeException e){throw new IllegalStateException("Invalid demo fixture "+path,e);}}

@@ -44,6 +44,8 @@ import com.campusworkflow.workflowruntime.infrastructure.CcNotificationMapper;
 import com.campusworkflow.workflowruntime.infrastructure.ProcessInstanceMapper;
 import com.campusworkflow.workflowruntime.infrastructure.TaskInstanceMapper;
 import com.campusworkflow.workflowruntime.infrastructure.TransitionHistoryMapper;
+import com.campusworkflow.workflowruntime.infrastructure.UserDelegationMapper;
+import com.campusworkflow.workflowruntime.domain.UserDelegation;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -76,6 +78,8 @@ public class WorkflowRuntimeService {
     private final ObjectMapper objectMapper;
     private final AuditService auditService;
     private final FormRevisionService revisionService;
+    private final UserDelegationMapper delegationMapper;
+    private final NotificationService notificationService;
 
     public WorkflowRuntimeService(WorkflowDefinitionMapper definitionMapper,
                                   ProcessVersionMapper processVersionMapper,
@@ -90,7 +94,7 @@ public class WorkflowRuntimeService {
                                   AssigneeResolutionService assigneeResolution,
                                   RuntimeConditionEvaluator conditionEvaluator,
                                   ObjectMapper objectMapper, AuditService auditService,
-                                  FormRevisionService revisionService) {
+                                  FormRevisionService revisionService, UserDelegationMapper delegationMapper, NotificationService notificationService) {
         this.definitionMapper = definitionMapper;
         this.processVersionMapper = processVersionMapper;
         this.formVersionMapper = formVersionMapper;
@@ -107,6 +111,8 @@ public class WorkflowRuntimeService {
         this.objectMapper = objectMapper;
         this.auditService = auditService;
         this.revisionService = revisionService;
+        this.delegationMapper = delegationMapper;
+        this.notificationService = notificationService;
     }
 
     @Transactional(readOnly = true)
@@ -259,6 +265,20 @@ public class WorkflowRuntimeService {
         return view(instance, applicant);
     }
 
+    @Transactional
+    public RuntimeViews.Instance retryAssignment(Long instanceId, AuthenticatedUser actor) {
+        ProcessInstance instance = instanceMapper.selectForUpdate(instanceId);
+        if (instance == null) throw new BusinessException(ErrorCode.NOT_FOUND, "Process instance not found");
+        if (!ProcessInstanceStatus.WAITING_ASSIGNMENT.name().equals(instance.getStatus()))
+            throw new BusinessException(ErrorCode.CONFLICT, "Process is not waiting for assignment");
+        if (!actor.permissions().contains("workflow:review") && !actor.permissions().contains("workflow:task:handle"))
+            throw new BusinessException(ErrorCode.FORBIDDEN, ErrorCode.FORBIDDEN.message());
+        ProcessVersion version = processVersionMapper.selectById(instance.getProcessVersionId());
+        ProcessNode node = node(dslCodec.read(version.getDslJson()), instance.getCurrentNodeId());
+        waitAtHuman(instance, node, actor.id());
+        return view(instance, actor);
+    }
+
     @Transactional(readOnly = true)
     public List<RuntimeViews.Task> myTasks(AuthenticatedUser actor) {
         return taskMapper.selectList(new LambdaQueryWrapper<TaskInstance>()
@@ -358,24 +378,38 @@ public class WorkflowRuntimeService {
                 new AssigneeRule(node.assigneeRule().type(), node.assigneeRule().value()),
                 new AssigneeContext(instance.getApplicantUserId()), node.type());
         if (assignees.isEmpty()) {
-            throw new BusinessException(ErrorCode.CONFLICT, "Assignee rule resolved no eligible user");
+            instance.setStatus(ProcessInstanceStatus.WAITING_ASSIGNMENT.name());
+            instance.setCurrentNodeId(node.id());
+            instanceMapper.updateById(instance);
+            history(instance, null, "WAITING_ASSIGNMENT", null, node.id(), actorId,
+                    Map.of("reason", "NO_ELIGIBLE_ASSIGNEE", "nodeId", node.id()));
+            return;
         }
+        Long originalAssignee = assignees.get(0);
+        UserDelegation delegation = delegationMapper.activeFor(originalAssignee, LocalDateTime.now());
+        Long actualAssignee = delegation == null ? originalAssignee : delegation.getDelegateUserId();
         TaskInstance task = new TaskInstance();
         task.setProcessInstanceId(instance.getId());
         task.setRoundNumber(instance.getCurrentRound());
         task.setNodeId(node.id());
         task.setNodeName(node.name());
         task.setNodeType(node.type().name());
-        task.setAssigneeUserId(assignees.get(0));
+        task.setAssigneeUserId(actualAssignee);
+        task.setOriginalAssigneeUserId(originalAssignee);
+        task.setActualAssigneeUserId(actualAssignee);
         task.setStatus(TaskStatus.PENDING.name());
         task.setCreatedAt(LocalDateTime.now());
+        if (node.timeLimitMinutes() != null) {
+            task.setDueAt(LocalDateTime.now().plusMinutes(node.timeLimitMinutes()));
+            task.setReminderAt(LocalDateTime.now().plusMinutes(Math.max(1, node.timeLimitMinutes() / 2)));
+        }
         task.setVersion(0);
         taskMapper.insert(task);
         instance.setStatus(ProcessInstanceStatus.RUNNING.name());
         instance.setCurrentNodeId(node.id());
         instanceMapper.updateById(instance);
         history(instance, task.getId(), "TASK_CREATED", null, node.id(), actorId,
-                Map.of("assigneeUserId", assignees.get(0),
+                Map.of("assigneeUserId", actualAssignee, "originalAssigneeUserId", originalAssignee,
                         "assignmentMode", TaskAssignmentMode.SINGLE_DETERMINISTIC.name()));
     }
 
@@ -391,6 +425,8 @@ public class WorkflowRuntimeService {
             notification.setNodeId(node.id());
             notification.setRecipientUserId(recipient);
             notificationMapper.insert(notification);
+            notificationService.create("CC:" + instance.getId() + ":" + instance.getCurrentRound() + ":" + node.id() + ":" + recipient,
+                    recipient, "CC", "流程抄送", "您收到一条流程抄送", "PROCESS_INSTANCE", instance.getId());
         }
     }
 

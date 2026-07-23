@@ -25,4 +25,10 @@ public interface TaskInstanceMapper extends BaseMapper<TaskInstance> {
             WHERE process_instance_id=#{instanceId} AND round_number < #{newRound} AND status='PENDING'
             """)
     int cancelPendingBeforeRound(@Param("instanceId") Long instanceId, @Param("newRound") int newRound);
+
+    @Update("UPDATE task_instance SET actual_assignee_user_id=#{target}, assignee_user_id=#{target}, version=version+1 WHERE id=#{id} AND status='PENDING'")
+    int transferPending(@Param("id") Long id, @Param("target") Long target);
+
+    @Update("UPDATE task_instance SET status='OVERDUE', overdue_at=CURRENT_TIMESTAMP(6), version=version+1 WHERE status='PENDING' AND due_at IS NOT NULL AND due_at<CURRENT_TIMESTAMP(6)")
+    int markOverdue();
 }

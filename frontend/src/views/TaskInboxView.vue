@@ -6,10 +6,15 @@ import type { ApiResponse } from '../types/auth'
 import type { RuntimeInstance, RuntimeTask } from '../types/process'
 
 const tasks = ref<RuntimeTask[]>([])
+const box = ref('TODO')
+const page = ref(1)
+const total = ref(0)
 const detail = ref<RuntimeInstance | null>(null)
 
 async function load() {
-  tasks.value = (await http.get<ApiResponse<RuntimeTask[]>>('/runtime/tasks/mine')).data.data
+  const result = (await http.get<ApiResponse<{ records: RuntimeTask[]; total: number }>>('/runtime/task-center', { params: { box: box.value, page: page.value, size: 20 } })).data.data
+  tasks.value = result.records
+  total.value = result.total
 }
 
 async function inspect(task: RuntimeTask) {
@@ -37,7 +42,12 @@ onMounted(load)
 
 <template>
   <section>
-    <div class="page-heading"><div><h1>我的待办</h1><p>任务处理采用事务和状态条件更新，重复操作会被拒绝。</p></div></div>
+    <div class="page-heading"><div><h1>任务中心</h1><p>任务、代理和催办均保留原办理人、实际办理人和操作历史。</p></div></div>
+    <el-radio-group v-model="box" @change="page = 1; load()" class="mb-4">
+      <el-radio-button label="TODO">我的待办</el-radio-button><el-radio-button label="DONE">我的已办</el-radio-button>
+      <el-radio-button label="STARTED">我发起的</el-radio-button><el-radio-button label="CC">抄送给我</el-radio-button>
+      <el-radio-button label="COMPLETED">已完成</el-radio-button><el-radio-button label="OVERDUE">已超时</el-radio-button>
+    </el-radio-group>
     <el-table :data="tasks">
       <el-table-column prop="id" label="任务 ID" width="90" />
       <el-table-column prop="processName" label="事务" />
@@ -55,6 +65,7 @@ onMounted(load)
         <el-button v-else link type="primary" @click="handle(row, 'COMPLETE')">完成办理</el-button>
       </template></el-table-column>
     </el-table>
+    <el-pagination v-model:current-page="page" :page-size="20" :total="total" layout="prev, pager, next" @current-change="load" />
     <el-dialog :model-value="Boolean(detail)" title="申请详情" width="800px"
                @update:model-value="setDetailVisible">
       <pre v-if="detail">{{ JSON.stringify(detail.formData, null, 2) }}</pre>

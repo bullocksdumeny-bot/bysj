@@ -68,3 +68,5 @@ ID 排序并选择第一人，不代表会签或抢办。
 - `POST /api/v1/runtime/tasks/{id}/handle`
 
 阶段 6.1 不包含申诉、驳回恢复、管理员复活、并行网关、会签和 AI 决策。
+
+阶段七的任务中心、转办委托、节点时限与通知 outbox 见 [task-center.md](task-center.md)。

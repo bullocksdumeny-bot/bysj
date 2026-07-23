@@ -6,5 +6,6 @@ public enum TaskStatus {
     REJECTED,
     RETURNED,
     COMPLETED,
-    CANCELLED
+    CANCELLED,
+    OVERDUE
 }

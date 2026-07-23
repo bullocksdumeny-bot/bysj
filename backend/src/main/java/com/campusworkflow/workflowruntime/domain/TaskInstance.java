@@ -15,10 +15,16 @@ public class TaskInstance {
     private String nodeName;
     private String nodeType;
     private Long assigneeUserId;
+    private Long originalAssigneeUserId;
+    private Long actualAssigneeUserId;
     private String status;
     private String resultComment;
     private LocalDateTime createdAt;
     private LocalDateTime handledAt;
+    private LocalDateTime dueAt;
+    private LocalDateTime reminderAt;
+    private Long escalationUserId;
+    private LocalDateTime overdueAt;
     @Version private Integer version;
 
     public Long getId() { return id; }
@@ -35,6 +41,10 @@ public class TaskInstance {
     public void setNodeType(String value) { this.nodeType = value; }
     public Long getAssigneeUserId() { return assigneeUserId; }
     public void setAssigneeUserId(Long value) { this.assigneeUserId = value; }
+    public Long getOriginalAssigneeUserId() { return originalAssigneeUserId; }
+    public void setOriginalAssigneeUserId(Long value) { this.originalAssigneeUserId = value; }
+    public Long getActualAssigneeUserId() { return actualAssigneeUserId; }
+    public void setActualAssigneeUserId(Long value) { this.actualAssigneeUserId = value; }
     public String getStatus() { return status; }
     public void setStatus(String value) { this.status = value; }
     public String getResultComment() { return resultComment; }
@@ -43,6 +53,14 @@ public class TaskInstance {
     public void setCreatedAt(LocalDateTime value) { this.createdAt = value; }
     public LocalDateTime getHandledAt() { return handledAt; }
     public void setHandledAt(LocalDateTime value) { this.handledAt = value; }
+    public LocalDateTime getDueAt() { return dueAt; }
+    public void setDueAt(LocalDateTime value) { this.dueAt = value; }
+    public LocalDateTime getReminderAt() { return reminderAt; }
+    public void setReminderAt(LocalDateTime value) { this.reminderAt = value; }
+    public Long getEscalationUserId() { return escalationUserId; }
+    public void setEscalationUserId(Long value) { this.escalationUserId = value; }
+    public LocalDateTime getOverdueAt() { return overdueAt; }
+    public void setOverdueAt(LocalDateTime value) { this.overdueAt = value; }
     public Integer getVersion() { return version; }
     public void setVersion(Integer value) { this.version = value; }
 }

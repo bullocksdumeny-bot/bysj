@@ -190,13 +190,12 @@ class MinimalLeaveWorkflowIntegrationTest {
         jdbc.update("UPDATE process_version SET dsl_json=CAST(? AS JSON) WHERE id=?",
                 dslCodec.write(dsl), fixture.processVersionId);
 
-        org.assertj.core.api.Assertions.assertThatThrownBy(() -> start(fixture, 2))
-                .isInstanceOf(com.campusworkflow.common.exception.BusinessException.class)
-                .hasMessageContaining("no eligible user");
+        RuntimeViews.Instance waiting = start(fixture, 2);
+        assertThat(waiting.status()).isEqualTo("WAITING_ASSIGNMENT");
         Integer instances = jdbc.queryForObject(
                 "SELECT COUNT(*) FROM process_instance WHERE process_definition_id=?",
                 Integer.class, fixture.definitionId);
-        assertThat(instances).isZero();
+        assertThat(instances).isEqualTo(1);
     }
 
     private RuntimeViews.Instance start(Fixture fixture, int days) {

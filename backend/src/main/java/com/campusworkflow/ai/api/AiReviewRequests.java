@@ -1,0 +1,3 @@
+package com.campusworkflow.ai.api;
+import com.fasterxml.jackson.databind.JsonNode; import jakarta.validation.constraints.NotNull; import java.util.List;
+public final class AiReviewRequests { private AiReviewRequests(){} public record Review(@NotNull JsonNode requirement,@NotNull JsonNode processDsl,@NotNull JsonNode validationReport,@NotNull JsonNode coverage){} public record TestGeneration(@NotNull JsonNode processDsl,@NotNull JsonNode formData){} public record Debug(@NotNull JsonNode expectedRoute,@NotNull JsonNode actualTrace,@NotNull JsonNode conditionFacts,@NotNull JsonNode processDsl,String errorCode){} public record Patch(@NotNull JsonNode processDsl,@NotNull JsonNode patch){} }

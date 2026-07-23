@@ -5,6 +5,8 @@ import com.campusworkflow.identity.security.AuthenticatedUser;
 import com.campusworkflow.workflowruntime.application.WorkflowRuntimeService;
 import com.campusworkflow.workflowruntime.application.TaskCenterService;
 import com.campusworkflow.workflowruntime.application.NotificationQueryService;
+import com.campusworkflow.workflowruntime.application.SimulationService;
+import com.campusworkflow.workflowruntime.application.SimulationCaseService;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -15,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.RequestParam;
+import com.fasterxml.jackson.databind.node.IntNode;
 
 import java.util.List;
 
@@ -24,9 +27,11 @@ public class WorkflowRuntimeController {
     private final WorkflowRuntimeService service;
     private final TaskCenterService taskCenter;
     private final NotificationQueryService notificationQuery;
+    private final SimulationService simulation;
+    private final SimulationCaseService simulationCases;
 
-    public WorkflowRuntimeController(WorkflowRuntimeService service, TaskCenterService taskCenter, NotificationQueryService notificationQuery) {
-        this.service = service; this.taskCenter = taskCenter; this.notificationQuery = notificationQuery;
+    public WorkflowRuntimeController(WorkflowRuntimeService service, TaskCenterService taskCenter, NotificationQueryService notificationQuery, SimulationService simulation, SimulationCaseService simulationCases) {
+        this.service = service; this.taskCenter = taskCenter; this.notificationQuery = notificationQuery; this.simulation = simulation; this.simulationCases = simulationCases;
     }
 
     @GetMapping("/processes")
@@ -109,6 +114,22 @@ public class WorkflowRuntimeController {
     @PostMapping("/notifications/{id}/read")
     @PreAuthorize("hasAuthority('workflow:task:center')")
     public ApiResponse<Void> readNotification(@PathVariable Long id, @AuthenticationPrincipal AuthenticatedUser actor) { notificationQuery.read(id, actor); return ApiResponse.success(null); }
+
+    @PostMapping("/simulation/run")
+    @PreAuthorize("hasAuthority('workflow:simulate')")
+    public ApiResponse<SimulationViews.Run> simulate(@Valid @RequestBody SimulationRequests.Run request) { return ApiResponse.success(simulation.run(request)); }
+
+    @PostMapping("/simulation/cases")
+    @PreAuthorize("hasAuthority('workflow:simulate')")
+    public ApiResponse<Long> saveSimulationCase(@Valid @RequestBody SimulationRequests.SaveCase request, @AuthenticationPrincipal AuthenticatedUser actor) { return ApiResponse.success(simulationCases.save(request, actor)); }
+
+    @GetMapping("/simulation/cases/{versionId}")
+    @PreAuthorize("hasAuthority('workflow:simulate')")
+    public ApiResponse<List<com.campusworkflow.workflowruntime.domain.SimulationTestCase>> simulationCases(@PathVariable Long versionId) { return ApiResponse.success(simulationCases.list(versionId)); }
+
+    @GetMapping("/simulation/boundaries")
+    @PreAuthorize("hasAuthority('workflow:simulate')")
+    public ApiResponse<List<SimulationViews.BoundaryCase>> boundaries(@RequestParam String fieldKey, @RequestParam int threshold) { return ApiResponse.success(simulation.boundaries(fieldKey, IntNode.valueOf(threshold))); }
 
     @PostMapping("/tasks/{id}/handle")
     @PreAuthorize("hasAuthority('workflow:task:handle')")

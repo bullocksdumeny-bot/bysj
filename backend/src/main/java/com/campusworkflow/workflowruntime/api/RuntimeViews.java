@@ -17,6 +17,7 @@ public final class RuntimeViews {
     }
 
     public record Task(Long id, Long processInstanceId, Integer roundNumber, String processName, String nodeId,
+                       Long assigneeUserId,
                        String nodeName, String nodeType, String status, LocalDateTime createdAt) {
     }
 

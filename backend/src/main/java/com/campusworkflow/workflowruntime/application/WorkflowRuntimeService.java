@@ -294,7 +294,7 @@ public class WorkflowRuntimeService {
                     WorkflowDefinition definition = definitionMapper.selectById(instance.getProcessDefinitionId());
                     return new RuntimeViews.Task(task.getId(), task.getProcessInstanceId(), task.getRoundNumber(),
                             definition.getName(),
-                            task.getNodeId(), task.getNodeName(), task.getNodeType(), task.getStatus(),
+                            task.getNodeId(), task.getAssigneeUserId(), task.getNodeName(), task.getNodeType(), task.getStatus(),
                             task.getCreatedAt());
                 }).toList();
     }

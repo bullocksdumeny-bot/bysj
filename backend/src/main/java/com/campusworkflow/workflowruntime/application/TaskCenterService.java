@@ -43,7 +43,7 @@ public class TaskCenterService {
    else throw new BusinessException(ErrorCode.INVALID_REQUEST,"Unknown task center box");
    q.orderByDesc(TaskInstance::getCreatedAt); Page<TaskInstance> rows=tasks.selectPage(p,q);
    Page<RuntimeViews.Task> result=new Page<>(rows.getCurrent(),rows.getSize(),rows.getTotal());
-   result.setRecords(rows.getRecords().stream().map(t -> new RuntimeViews.Task(t.getId(),t.getProcessInstanceId(),t.getRoundNumber(),"",t.getNodeId(),t.getNodeName(),t.getNodeType(),t.getStatus(),t.getCreatedAt())).toList());
+   result.setRecords(rows.getRecords().stream().map(t -> new RuntimeViews.Task(t.getId(),t.getProcessInstanceId(),t.getRoundNumber(),"",t.getNodeId(),t.getAssigneeUserId(),t.getNodeName(),t.getNodeType(),t.getStatus(),t.getCreatedAt())).toList());
    return result;
  }
  @Transactional public void transfer(Long id,TaskCenterRequests.Transfer req,AuthenticatedUser actor){

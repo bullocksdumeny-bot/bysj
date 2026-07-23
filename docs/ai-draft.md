@@ -1,6 +1,6 @@
 # 阶段十：AI 需求到流程草稿
 
-AI 通过后端 `AiModelGateway` 抽象接入，配置来自 `AI_BASE_URL`、`AI_API_KEY`、`AI_MODEL`、`AI_TIMEOUT`。Key 不写入前端、数据库、日志或 Git。未配置 Key 时接口明确返回不可用，手动设计、验证和运行不受影响。
+AI 通过后端 `AiModelGateway` 抽象接入，配置来自 `AI_ENABLED`、`AI_BASE_URL`、`AI_API_KEY`、`AI_MODEL` 及连接/读取超时配置。Key 不写入前端、数据库、日志或 Git。未配置 Key 时接口明确返回不可用，手动设计、验证和运行不受影响。详细网关协议和重试策略见 `docs/ai-integration.md`。
 
 `POST /api/v1/ai/drafts` 接收自然语言需求，模型输出固定结构：需求摘要、事实、假设、澄清问题、未解决项、表单草稿和流程草稿，并记录模型、提示模板版本、耗时及 token 元数据。输出先做 JSON/DTO 解析，再交给确定性流程验证；本阶段只返回草稿，禁止发布、删除、授权、脚本执行和自动修复。
 

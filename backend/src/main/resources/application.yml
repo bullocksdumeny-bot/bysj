@@ -1,4 +1,6 @@
 spring:
+  config:
+    import: optional:classpath:application-ai.yml
   application:
     name: campus-workflow-backend
   profiles:

@@ -1,0 +1,5 @@
+ai:
+  base-url: ${AI_BASE_URL:}
+  api-key: ${AI_API_KEY:}
+  model: ${AI_MODEL:}
+  timeout: ${AI_TIMEOUT:PT20S}

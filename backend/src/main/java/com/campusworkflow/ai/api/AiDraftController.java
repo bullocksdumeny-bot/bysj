@@ -1,0 +1,3 @@
+package com.campusworkflow.ai.api;
+import com.campusworkflow.ai.application.AiDraftService; import com.campusworkflow.common.api.ApiResponse; import jakarta.validation.Valid; import org.springframework.security.access.prepost.PreAuthorize; import org.springframework.web.bind.annotation.*;
+@RestController @RequestMapping("/api/v1/ai") public class AiDraftController { private final AiDraftService service; public AiDraftController(AiDraftService service){this.service=service;} @PostMapping("/drafts") @PreAuthorize("hasAuthority('workflow:design')") public ApiResponse<AiDraftViews> draft(@Valid @RequestBody AiDraftRequests request){return ApiResponse.success(service.generate(request.requirement()));} }

@@ -9,7 +9,9 @@ public enum ErrorCode {
     FORBIDDEN("COMMON-0403", "Access denied", HttpStatus.FORBIDDEN),
     NOT_FOUND("COMMON-0404", "Resource not found", HttpStatus.NOT_FOUND),
     CONFLICT("COMMON-0409", "Request conflicts with current state", HttpStatus.CONFLICT),
-    INTERNAL_ERROR("COMMON-0500", "Internal server error", HttpStatus.INTERNAL_SERVER_ERROR);
+    INTERNAL_ERROR("COMMON-0500", "Internal server error", HttpStatus.INTERNAL_SERVER_ERROR),
+    INVALID_CREDENTIALS("IDENTITY-0401", "Invalid username or password", HttpStatus.UNAUTHORIZED),
+    INVALID_TOKEN("IDENTITY-0402", "Invalid or expired token", HttpStatus.UNAUTHORIZED);
 
     private final String code;
     private final String message;
@@ -33,4 +35,3 @@ public enum ErrorCode {
         return httpStatus;
     }
 }
-

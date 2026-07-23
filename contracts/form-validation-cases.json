@@ -1,0 +1,95 @@
+{
+  "schema": {
+    "title": "Validation contract",
+    "description": "Shared by Java and TypeScript tests",
+    "fields": [
+      {
+        "stableKey": "textField", "label": "Text", "type": "TEXT", "required": true,
+        "minLength": 2, "maxLength": 5, "regex": "[A-Z]+",
+        "sensitive": false, "masked": false, "exportable": true
+      },
+      {
+        "stableKey": "textareaField", "label": "Textarea", "type": "TEXTAREA", "required": false,
+        "maxLength": 10, "sensitive": false, "masked": false, "exportable": true
+      },
+      {
+        "stableKey": "numberField", "label": "Number", "type": "NUMBER", "required": true,
+        "min": 1, "max": 10, "sensitive": false, "masked": false, "exportable": true
+      },
+      {
+        "stableKey": "selectField", "label": "Select", "type": "SELECT", "required": true,
+        "options": [{"value": "A", "label": "A"}, {"value": "B", "label": "B"}],
+        "sensitive": false, "masked": false, "exportable": true
+      },
+      {
+        "stableKey": "radioField", "label": "Radio", "type": "RADIO", "required": true,
+        "options": [{"value": "Y", "label": "Yes"}, {"value": "N", "label": "No"}],
+        "sensitive": false, "masked": false, "exportable": true
+      },
+      {
+        "stableKey": "checkboxField", "label": "Checkbox", "type": "CHECKBOX", "required": true,
+        "options": [{"value": "X", "label": "X"}, {"value": "Y", "label": "Y"}],
+        "minLength": 1, "maxLength": 2,
+        "sensitive": false, "masked": false, "exportable": true
+      },
+      {
+        "stableKey": "dateField", "label": "Date", "type": "DATE", "required": true,
+        "sensitive": false, "masked": false, "exportable": true
+      },
+      {
+        "stableKey": "datetimeField", "label": "Datetime", "type": "DATETIME", "required": true,
+        "sensitive": false, "masked": false, "exportable": true
+      },
+      {
+        "stableKey": "conditionalField", "label": "Conditional", "type": "TEXT", "required": true,
+        "visibleWhen": {"fieldKey": "radioField", "operator": "EQUALS", "value": "Y"},
+        "sensitive": true, "masked": false, "exportable": false
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "normal-and-boundary-values",
+      "data": {
+        "textField": "AB", "textareaField": "1234567890", "numberField": 10,
+        "selectField": "A", "radioField": "N", "checkboxField": ["X", "Y"],
+        "dateField": "2026-07-23", "datetimeField": "2026-07-23T10:30:00+08:00"
+      },
+      "expected": []
+    },
+    {
+      "name": "empty-required-values",
+      "data": {},
+      "expected": [
+        "textField:REQUIRED", "numberField:REQUIRED", "selectField:REQUIRED",
+        "radioField:REQUIRED", "checkboxField:REQUIRED", "dateField:REQUIRED",
+        "datetimeField:REQUIRED"
+      ]
+    },
+    {
+      "name": "type-errors",
+      "data": {
+        "textField": 1, "numberField": "2", "selectField": 3, "radioField": true,
+        "checkboxField": "X", "dateField": 1, "datetimeField": false
+      },
+      "expected": [
+        "textField:TYPE", "numberField:TYPE", "selectField:TYPE", "radioField:TYPE",
+        "checkboxField:TYPE", "dateField:TYPE", "datetimeField:TYPE"
+      ]
+    },
+    {
+      "name": "rule-and-boundary-errors",
+      "data": {
+        "textField": "abcdef", "textareaField": "12345678901", "numberField": 11,
+        "selectField": "C", "radioField": "Y", "checkboxField": ["Z"],
+        "dateField": "2026-02-30", "datetimeField": "2026-07-23 10:30",
+        "conditionalField": ""
+      },
+      "expected": [
+        "textField:MAX_LENGTH", "textField:REGEX", "textareaField:MAX_LENGTH",
+        "numberField:MAX", "selectField:OPTION", "checkboxField:OPTION",
+        "dateField:DATE", "datetimeField:DATETIME", "conditionalField:REQUIRED"
+      ]
+    }
+  ]
+}

@@ -38,6 +38,228 @@ body {
   border-bottom: 1px solid #e5e7eb;
 }
 
+.header {
+  gap: 16px;
+}
+
+.header-user {
+  margin-left: auto;
+}
+
+.page-heading h1 {
+  margin-bottom: 4px;
+}
+
+.page-heading p {
+  margin-top: 0;
+  color: #6b7280;
+}
+
+.el-tabs .el-button {
+  margin-bottom: 14px;
+}
+
+.form-page-heading,
+.form-meta,
+.form-designer,
+.designer-field,
+.option-row,
+.form-card-grid {
+  display: flex;
+  gap: 12px;
+}
+
+.form-page-heading {
+  justify-content: space-between;
+  align-items: center;
+}
+
+.form-meta {
+  margin-bottom: 16px;
+}
+
+.form-designer {
+  align-items: flex-start;
+  min-height: 620px;
+}
+
+.field-palette,
+.property-panel,
+.preview-panel {
+  width: 240px;
+  padding: 14px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+}
+
+.field-palette .el-button {
+  width: 100%;
+  margin: 0 0 8px;
+}
+
+.field-canvas {
+  flex: 1;
+  display: grid;
+  gap: 10px;
+}
+
+.designer-field {
+  align-items: center;
+  padding: 12px;
+  border: 1px solid #dbe2ea;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.designer-field.selected {
+  border-color: #409eff;
+  background: #ecf5ff;
+}
+
+.field-actions {
+  margin-left: auto;
+}
+
+.property-panel {
+  width: 300px;
+  max-height: 680px;
+  overflow: auto;
+}
+
+.preview-panel {
+  width: 360px;
+}
+
+.option-row {
+  margin-bottom: 6px;
+}
+
+.switch-row {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.form-card-grid {
+  flex-wrap: wrap;
+}
+
+.form-card-grid .el-card {
+  width: 300px;
+}
+
+.form-card-grid .el-button {
+  float: right;
+}
+
+.process-meta,
+.process-designer-shell {
+  display: flex;
+  gap: 12px;
+}
+
+.process-meta {
+  margin-bottom: 12px;
+}
+
+.process-designer-shell {
+  align-items: flex-start;
+}
+
+.process-palette,
+.process-properties {
+  width: 250px;
+  padding: 14px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+}
+
+.palette-node {
+  margin-bottom: 10px;
+  padding: 10px;
+  background: #fff;
+  border: 2px solid;
+  border-radius: 6px;
+  cursor: grab;
+}
+
+.process-canvas {
+  position: relative;
+  width: 100%;
+  min-width: 900px;
+  height: 680px;
+  overflow: auto;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background-color: #f8fafc;
+  background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.process-edges {
+  position: absolute;
+  inset: 0;
+}
+
+.process-edges g {
+  cursor: pointer;
+}
+
+.process-node {
+  position: absolute;
+  z-index: 2;
+  width: 140px;
+  height: 64px;
+  display: grid;
+  place-items: center;
+  background: #fff;
+  border: 2px solid #64748b;
+  border-radius: 8px;
+  cursor: move;
+  user-select: none;
+}
+
+.process-node small {
+  color: #64748b;
+}
+
+.process-node.selected {
+  box-shadow: 0 0 0 3px rgb(64 158 255 / 25%);
+}
+
+.process-node.connecting {
+  box-shadow: 0 0 0 4px rgb(230 162 60 / 35%);
+}
+
+.process-node.validation-error {
+  box-shadow: 0 0 0 4px rgb(245 108 108 / 45%);
+}
+
+.process-node.validation-warning {
+  box-shadow: 0 0 0 4px rgb(230 162 60 / 45%);
+}
+
+.validation-summary {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.validation-report-layout {
+  display: grid;
+  grid-template-columns: minmax(620px, 1fr) minmax(620px, 1fr);
+  gap: 16px;
+}
+
+.validation-report-layout .process-canvas {
+  min-width: 620px;
+}
+
+.process-properties {
+  width: 300px;
+  min-height: 300px;
+}
+
 .student-header {
   justify-content: space-between;
 }
@@ -89,4 +311,3 @@ body {
   font-size: 30px;
   font-weight: 700;
 }
-

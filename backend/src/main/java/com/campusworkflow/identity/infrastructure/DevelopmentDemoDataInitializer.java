@@ -8,8 +8,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-@Component
-@Profile("demo")
+/** Legacy implementation retained for source compatibility; demo bootstrap uses DemoWorkflowDataInitializer. */
+@Deprecated
 public class DevelopmentDemoDataInitializer implements ApplicationRunner {
     private static final String DEVELOPMENT_PASSWORD = System.getenv("DEMO_PASSWORD");
 

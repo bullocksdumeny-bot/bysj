@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 @Component
-@Profile("dev")
+@Profile("demo")
 public class DevelopmentDemoDataInitializer implements ApplicationRunner {
     private static final String DEVELOPMENT_PASSWORD = System.getenv("DEMO_PASSWORD");
 

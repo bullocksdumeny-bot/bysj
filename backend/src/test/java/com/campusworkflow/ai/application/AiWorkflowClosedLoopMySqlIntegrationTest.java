@@ -87,6 +87,17 @@ class AiWorkflowClosedLoopMySqlIntegrationTest {
         assertThat(draft.path("status").asText()).withFailMessage(draft.path("validationErrors").toString()).isEqualTo("DRAFT_GENERATED");
     }
 
+    @Test void regressionPassedAcceptCreatesUnpublishedDraftAndSecondAcceptConflicts() throws Exception {
+        AuthenticatedUser user=actor(); AiWorkflowViews.Session s=service.create(new AiWorkflowRequests.CreateSession("accept path"),user);
+        String schema=jdbc.queryForObject("SELECT v.schema_json FROM form_version v JOIN form_definition d ON d.active_version_id=v.id WHERE d.code='DEMO_LEAVE'",String.class);
+        String dsl=jdbc.queryForObject("SELECT v.dsl_json FROM process_version v JOIN workflow_definition d ON d.active_version_id=v.id WHERE d.code='DEMO_LEAVE'",String.class);
+        jdbc.update("INSERT INTO ai_workflow_revision(session_id,revision_no,source,form_draft_json,process_draft_json,model,prompt_template_version) VALUES(?,1,'AI',?,?, 'fake','v1')",s.id(),schema,dsl);
+        Long rev=jdbc.queryForObject("SELECT id FROM ai_workflow_revision WHERE session_id=?",Long.class,s.id());jdbc.update("UPDATE ai_workflow_session SET status='REGRESSION_PASSED' WHERE id=?",s.id());
+        long definition=service.accept(s.id(),new AiWorkflowRequests.Accept(rev,0),user);assertThat(jdbc.queryForObject("SELECT status FROM workflow_definition WHERE id=?",String.class,definition)).isEqualTo("DRAFT");
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM workflow_definition WHERE id=? AND lifecycle_status='PUBLISHED'",Integer.class,definition)).isEqualTo(0);
+        org.assertj.core.api.Assertions.assertThatThrownBy(()->service.accept(s.id(),new AiWorkflowRequests.Accept(rev,1),user)).isInstanceOf(com.campusworkflow.common.exception.BusinessException.class);
+    }
+
     private AuthenticatedUser actor() {
         Long id = jdbc.queryForObject("SELECT id FROM identity_user WHERE username='designer'", Long.class);
         return new AuthenticatedUser(id, "designer", "", "Designer", true, List.of(), List.of("workflow:design"));

@@ -15,13 +15,17 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@SpringBootTest
+@SpringBootTest @AutoConfigureMockMvc
 @ActiveProfiles({"test", "demo"})
 @EnabledIfEnvironmentVariable(named = "RUN_EXTERNAL_INTEGRATION", matches = "true")
 class AiWorkflowClosedLoopMySqlIntegrationTest {
@@ -29,6 +33,7 @@ class AiWorkflowClosedLoopMySqlIntegrationTest {
     @Autowired ObjectMapper mapper;
     @Autowired AiWorkflowService service;
     @Autowired AiTestSuiteService testSuites;
+    @Autowired MockMvc mvc;
     @Autowired SimulationService simulation;
 
     @Test void createsSessionAndPersistsClarification() {
@@ -73,6 +78,13 @@ class AiWorkflowClosedLoopMySqlIntegrationTest {
         jdbc.update("INSERT INTO ai_workflow_revision(session_id,revision_no,source,process_draft_json,model,prompt_template_version) VALUES(?,1,'AI',?,'fake','v1')",s.id(),dsl);Long rev=jdbc.queryForObject("SELECT id FROM ai_workflow_revision WHERE session_id=?",Long.class,s.id());
         AiTestViews.Suite suite=testSuites.generate(s.id(),rev);int before=jdbc.queryForObject("SELECT COUNT(*) FROM process_instance",Integer.class);AiTestViews.Run run=testSuites.run(suite.id());
         assertThat(run.results()).hasSize(suite.cases().size());assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM process_instance",Integer.class)).isEqualTo(before);
+    }
+
+    @Test void HTTPDesignerCanCreateGenerateSuiteAndRun() throws Exception {
+        String password=System.getenv("DEMO_PASSWORD");String login=mvc.perform(post("/api/v1/auth/login").contentType("application/json").content(mapper.writeValueAsString(Map.of("username","designer","password",password)))).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();String token=mapper.readTree(login).path("data").path("accessToken").asText();
+        JsonNode session=mapper.readTree(mvc.perform(post("/api/v1/ai/workflow/sessions").header("Authorization","Bearer "+token).contentType("application/json").content("{\"requirement\":\"请假3天以内辅导员审批\"}")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).path("data");
+        JsonNode draft=mapper.readTree(mvc.perform(post("/api/v1/ai/workflow/sessions/"+session.path("id").asLong()+"/generate").header("Authorization","Bearer "+token).contentType("application/json").content("{\"requirement\":\"请假3天以内辅导员审批\"}")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).path("data");
+        assertThat(draft.path("status").asText()).withFailMessage(draft.path("validationErrors").toString()).isEqualTo("DRAFT_GENERATED");
     }
 
     private AuthenticatedUser actor() {

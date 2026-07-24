@@ -1,0 +1,63 @@
+package com.campusworkflow.ai.application;
+
+import com.campusworkflow.ai.api.AiWorkflowRequests;
+import com.campusworkflow.ai.api.AiWorkflowViews;
+import com.campusworkflow.identity.security.AuthenticatedUser;
+import com.campusworkflow.workflowruntime.api.SimulationViews;
+import com.campusworkflow.workflowruntime.api.SimulationRequests;
+import com.campusworkflow.workflowruntime.application.SimulationService;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.ActiveProfiles;
+
+import java.util.List;
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+@SpringBootTest
+@ActiveProfiles({"test", "demo"})
+@EnabledIfEnvironmentVariable(named = "RUN_EXTERNAL_INTEGRATION", matches = "true")
+class AiWorkflowClosedLoopMySqlIntegrationTest {
+    @Autowired JdbcTemplate jdbc;
+    @Autowired ObjectMapper mapper;
+    @Autowired AiWorkflowService service;
+    @Autowired SimulationService simulation;
+
+    @Test void createsSessionAndPersistsClarification() {
+        AuthenticatedUser user = actor();
+        AiWorkflowViews.Session created = service.create(new AiWorkflowRequests.CreateSession("高价值设备借用"), user);
+        AiWorkflowViews.Session clarified = service.clarify(created.id(), new AiWorkflowRequests.Clarify(Map.of("高价值", "超过5000元")), user);
+        assertThat(clarified.status()).isEqualTo("CLARIFICATION_RECEIVED");
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM ai_workflow_session WHERE id=? AND owner_user_id=?", Integer.class, created.id(), user.id())).isEqualTo(1);
+    }
+
+    @Test void deterministicBoundariesAndSimulationArePersistedSeparately() throws Exception {
+        String dslJson = jdbc.queryForObject("SELECT v.dsl_json FROM process_version v JOIN workflow_definition d ON d.active_version_id=v.id WHERE d.code='DEMO_LEAVE'", String.class);
+        JsonNode dsl = mapper.readTree(dslJson);
+        SimulationViews.Run low = simulation.run(new SimulationRequests.Run(mapper.treeToValue(dsl, com.campusworkflow.workflowdesign.dsl.ProcessDsl.class), Map.of("leaveDays", mapper.readTree("3")), Map.of("counselorApproval", "APPROVE"), null));
+        SimulationViews.Run high = simulation.run(new SimulationRequests.Run(mapper.treeToValue(dsl, com.campusworkflow.workflowdesign.dsl.ProcessDsl.class), Map.of("leaveDays", mapper.readTree("4")), Map.of("counselorApproval", "APPROVE", "leaderApproval", "APPROVE"), null));
+        assertThat(low.finalStatus()).isNotBlank();
+        assertThat(high.finalStatus()).isNotBlank();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM process_instance", Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM task_instance", Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM notification_outbox", Integer.class)).isZero();
+    }
+
+    @Test void patchWhitelistRejectsUnsafeOperations() throws Exception {
+        JsonNode dsl = mapper.readTree(jdbc.queryForObject("SELECT v.dsl_json FROM process_version v JOIN workflow_definition d ON d.active_version_id=v.id WHERE d.code='DEMO_LEAVE'", String.class));
+        AiWorkflowViews.PatchPreview result = service.patch(dsl, mapper.readTree("[{\"op\":\"UPDATE_NODE_CONFIG\",\"target\":\"published\",\"value\":{\"x\":1}}]"));
+        assertThat(result.valid()).isFalse();
+        assertThat(result.requiresConfirmation()).isTrue();
+    }
+
+    private AuthenticatedUser actor() {
+        Long id = jdbc.queryForObject("SELECT id FROM identity_user WHERE username='designer'", Long.class);
+        return new AuthenticatedUser(id, "designer", "", "Designer", true, List.of(), List.of("workflow:design"));
+    }
+}

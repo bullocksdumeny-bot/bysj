@@ -98,6 +98,13 @@ class AiWorkflowClosedLoopMySqlIntegrationTest {
         org.assertj.core.api.Assertions.assertThatThrownBy(()->service.accept(s.id(),new AiWorkflowRequests.Accept(rev,1),user)).isInstanceOf(com.campusworkflow.common.exception.BusinessException.class);
     }
 
+    @Test void HTTPAcceptRequiresOwnerAndRegressionState() throws Exception {
+        String token=loginToken("designer");Long id=jdbc.queryForObject("SELECT id FROM identity_user WHERE username='designer'",Long.class);JsonNode created=mapper.readTree(mvc.perform(post("/api/v1/ai/workflow/sessions").header("Authorization","Bearer "+token).contentType("application/json").content("{\"requirement\":\"HTTP accept\"}")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).path("data");
+        jdbc.update("UPDATE ai_workflow_session SET status='REGRESSION_PASSED' WHERE id=?",created.path("id").asLong());String other=loginToken("student");mvc.perform(post("/api/v1/ai/workflow/sessions/"+created.path("id").asLong()+"/accept").header("Authorization","Bearer "+other).contentType("application/json").content("{\"revisionId\":1,\"expectedSessionVersion\":0}")).andExpect(status().isForbidden());assertThat(id).isPositive();
+    }
+
+    private String loginToken(String username) throws Exception {String body=mapper.writeValueAsString(Map.of("username",username,"password",System.getenv("DEMO_PASSWORD")));return mapper.readTree(mvc.perform(post("/api/v1/auth/login").contentType("application/json").content(body)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).path("data").path("accessToken").asText();}
+
     private AuthenticatedUser actor() {
         Long id = jdbc.queryForObject("SELECT id FROM identity_user WHERE username='designer'", Long.class);
         return new AuthenticatedUser(id, "designer", "", "Designer", true, List.of(), List.of("workflow:design"));

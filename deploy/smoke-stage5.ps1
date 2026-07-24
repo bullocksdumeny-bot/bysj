@@ -1,4 +1,5 @@
 $ErrorActionPreference = 'Stop'
+if ([string]::IsNullOrWhiteSpace($env:DEMO_PASSWORD)) { throw 'DEMO_PASSWORD is required for smoke tests' }
 $base = 'http://localhost:8080/api/v1'
 
 function Api($method, $path, $body = $null, $headers = @{}) {
@@ -18,7 +19,7 @@ function StatusOf($method, $path, $body, $headers) {
     }
 }
 
-$login = Api POST '/auth/login' @{ username = 'admin'; password = 'Campus123!' }
+$login = Api POST '/auth/login' @{ username = 'admin'; password = $env:DEMO_PASSWORD }
 $headers = @{ Authorization = "Bearer $($login.data.accessToken)" }
 $forms = (Api GET '/admin/forms' $null $headers).data
 $selected = $null

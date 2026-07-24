@@ -9,3 +9,5 @@
 超时、429 和 500/502/503/504 在上限内重试，优先尊重 `Retry-After`；401/403/402/400/422 等明确错误不重试。响应为空、截断、内容过滤、非法 JSON 或非对象输出均 fail closed。Fake Gateway 继续用于本地和自动化测试。
 
 运行 Stub 测试：`cd backend; mvn -q test`。真实冒烟测试必须显式设置 `AI_REAL_SMOKE_TEST=true`、`AI_ENABLED=true` 和 `AI_API_KEY`，默认CI不会产生外部调用或费用；没有密钥时报告“未执行”，不得声称真实联调通过。
+
+AI接口权限：草稿和补丁预览要求 `workflow:design`；审查、测试生成和Debug要求 `workflow:review`。这些接口只返回建议或预览，不具备发布、删除、授权或修改已发布流程的权限。

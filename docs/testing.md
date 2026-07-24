@@ -17,10 +17,10 @@ PowerShell：
 $env:MYSQL_PORT='3306' # 本机 3306 被占用时改为 13306，并同步修改 TEST_* URL
 $env:TEST_DB_URL='jdbc:mysql://localhost:3306/campus_workflow?...'
 $env:TEST_DB_USERNAME='campus'
-$env:TEST_DB_PASSWORD='change-me'
+$env:TEST_DB_PASSWORD='<set-a-local-test-password>'
 $env:TEST_MYSQL_ADMIN_URL='jdbc:mysql://localhost:3306/'
 $env:TEST_MYSQL_ADMIN_USERNAME='root'
-$env:TEST_MYSQL_ADMIN_PASSWORD='change-root-password'
+$env:TEST_MYSQL_ADMIN_PASSWORD='<set-a-local-admin-password>'
 ./deploy/run-integration-tests.ps1
 ```
 

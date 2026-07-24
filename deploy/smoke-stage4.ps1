@@ -3,6 +3,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+if ([string]::IsNullOrWhiteSpace($env:DEMO_PASSWORD)) { throw 'DEMO_PASSWORD is required for smoke tests' }
 
 for ($attempt = 0; $attempt -lt 30; $attempt++) {
     try {
@@ -15,7 +16,7 @@ for ($attempt = 0; $attempt -lt 30; $attempt++) {
 if ($health -ne 'UP') { throw 'Backend is unavailable' }
 
 $admin = (Invoke-RestMethod -Method POST -Uri "$BaseUrl/auth/login" -ContentType 'application/json' `
-    -Body '{"username":"admin","password":"Campus123!"}').data
+    -Body (ConvertTo-Json @{ username = 'admin'; password = $env:DEMO_PASSWORD })).data
 $headers = @{ Authorization = "Bearer $($admin.accessToken)" }
 $forms = (Invoke-RestMethod -Uri "$BaseUrl/admin/forms" -Headers $headers).data
 $form = $forms | Select-Object -First 1

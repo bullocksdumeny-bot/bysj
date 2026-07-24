@@ -99,7 +99,7 @@ Spring 配置按 `dev`、`test`、`prod` 分层。配置模板位于根目录、
 
 ## 开发环境演示账号
 
-以下账号仅在 Spring `dev` Profile 启动时自动初始化，统一初始密码为 `Campus123!`：
+以下账号仅在 Spring `dev` Profile 且显式设置 `DEMO_PASSWORD` 时初始化，密码不在仓库中提供：
 
 - `admin`：系统管理员，拥有当前全部身份与审计权限。
 - `leader`：计算机学院负责人。
@@ -142,10 +142,10 @@ WARNING 允许具备复核权限的管理员明确确认后继续。发布定义
 ```powershell
 $env:TEST_DB_URL='jdbc:mysql://localhost:3306/campus_workflow?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false'
 $env:TEST_DB_USERNAME='campus'
-$env:TEST_DB_PASSWORD='change-me'
+$env:TEST_DB_PASSWORD='<set-a-local-test-password>'
 $env:TEST_MYSQL_ADMIN_URL='jdbc:mysql://localhost:3306/'
 $env:TEST_MYSQL_ADMIN_USERNAME='root'
-$env:TEST_MYSQL_ADMIN_PASSWORD='change-root-password'
+$env:TEST_MYSQL_ADMIN_PASSWORD='<set-a-local-admin-password>'
 ./deploy/run-integration-tests.ps1
 ```
 
@@ -157,7 +157,7 @@ $env:TEST_MYSQL_ADMIN_PASSWORD='change-root-password'
 $env:RUN_EXTERNAL_INTEGRATION='true'
 $env:TEST_DB_URL='jdbc:mysql://localhost:3306/campus_workflow?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false'
 $env:TEST_DB_USERNAME='campus'
-$env:TEST_DB_PASSWORD='change-me'
+$env:TEST_DB_PASSWORD='<set-a-local-test-password>'
 $env:JWT_SECRET='local-integration-secret-at-least-32-bytes'
 mvn -f backend/pom.xml "-Dtest=MinimalLeaveWorkflowIntegrationTest" test
 ```

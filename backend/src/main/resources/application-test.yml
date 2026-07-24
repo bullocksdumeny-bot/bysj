@@ -5,7 +5,7 @@ spring:
   datasource:
     url: ${TEST_DB_URL:jdbc:mysql://localhost:3306/campus_workflow_test}
     username: ${TEST_DB_USERNAME:campus}
-    password: ${TEST_DB_PASSWORD:change-me}
+    password: ${TEST_DB_PASSWORD}
   data:
     redis:
       host: ${TEST_REDIS_HOST:localhost}

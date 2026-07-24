@@ -13,4 +13,6 @@ public final class AiWorkflowRequests {
     public record Simulate(@NotNull JsonNode processDsl, @NotNull Map<String,JsonNode> formData,
                            @NotNull Map<String,String> decisions) {}
     public record PatchPreview(@NotNull JsonNode processDsl, @NotNull JsonNode patch) {}
+    public record TestCase(String caseKey, String name, JsonNode inputData, JsonNode expectedPath, String expectedTerminal, JsonNode expectedConditions, JsonNode workflowActions, String source, boolean enabled, boolean required) {}
+    public record Accept(long revisionId, int expectedSessionVersion) {}
 }

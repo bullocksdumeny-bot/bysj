@@ -24,7 +24,7 @@ class EmptyDatabaseMigrationIntegrationTest {
             String url = host + database + "?useSSL=false&allowPublicKeyRetrieval=true";
             var result = Flyway.configure().dataSource(url, user, password)
                     .locations("classpath:db/migration").load().migrate();
-            assertThat(result.migrationsExecuted).isEqualTo(12);
+            assertThat(result.migrationsExecuted).isEqualTo(13);
             try (var connection = DriverManager.getConnection(url, user, password);
                  var statement = connection.createStatement();
                  var rows = statement.executeQuery("""

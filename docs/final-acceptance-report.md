@@ -34,7 +34,7 @@ cd ../frontend; npm run test -- --run; npm run build
 - Frontend Vitest: 12 tests passed; production build passed.
 - Playwright: 1 Chromium smoke test passed. This is an AI-entry smoke test, not the complete multi-role equipment business chain.
 - Compose configuration for production and isolated integration MySQL: parsed successfully.
-- Explicit DeepSeek gateway smoke: passed when `AI_REAL_SMOKE_TEST=true` and a local key was available; no key or response was persisted.
+- Explicit DeepSeek gateway and business-shaped leave-draft smoke: passed on 2026-07-24 with `AI_REAL_SMOKE_TEST=true`; the test checked required structured keys and form/process containers. No key, prompt, or model response was persisted.
 - Reproducible experiment inputs are in `docs/experiments/requirements.jsonl`; no performance metrics are claimed until the service-backed runner is executed.
 
 The remaining final-acceptance gaps are the full multi-role browser business chain, a real DeepSeek business-level golden-path artifact, and populated performance/AI evaluation result files. These are intentionally not represented as completed results.

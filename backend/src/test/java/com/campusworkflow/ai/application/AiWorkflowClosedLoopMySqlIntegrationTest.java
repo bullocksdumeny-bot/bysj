@@ -2,6 +2,7 @@ package com.campusworkflow.ai.application;
 
 import com.campusworkflow.ai.api.AiWorkflowRequests;
 import com.campusworkflow.ai.api.AiWorkflowViews;
+import com.campusworkflow.ai.api.AiTestViews;
 import com.campusworkflow.identity.security.AuthenticatedUser;
 import com.campusworkflow.workflowruntime.api.SimulationViews;
 import com.campusworkflow.workflowruntime.api.SimulationRequests;
@@ -27,6 +28,7 @@ class AiWorkflowClosedLoopMySqlIntegrationTest {
     @Autowired JdbcTemplate jdbc;
     @Autowired ObjectMapper mapper;
     @Autowired AiWorkflowService service;
+    @Autowired AiTestSuiteService testSuites;
     @Autowired SimulationService simulation;
 
     @Test void createsSessionAndPersistsClarification() {
@@ -54,6 +56,23 @@ class AiWorkflowClosedLoopMySqlIntegrationTest {
         AiWorkflowViews.PatchPreview result = service.patch(dsl, mapper.readTree("[{\"op\":\"UPDATE_NODE_CONFIG\",\"target\":\"published\",\"value\":{\"x\":1}}]"));
         assertThat(result.valid()).isFalse();
         assertThat(result.requiresConfirmation()).isTrue();
+    }
+
+    @Test void generatesAndPersistsDeterministicTestSuite() throws Exception {
+        AuthenticatedUser user=actor(); AiWorkflowViews.Session s=service.create(new AiWorkflowRequests.CreateSession("test suite"),user);
+        String dsl=jdbc.queryForObject("SELECT v.dsl_json FROM process_version v JOIN workflow_definition d ON d.active_version_id=v.id WHERE d.code='DEMO_LEAVE'",String.class);
+        jdbc.update("INSERT INTO ai_workflow_revision(session_id,revision_no,source,process_draft_json,model,prompt_template_version) VALUES(?,1,'AI',?,'fake','v1')",s.id(),dsl);
+        Long rev=jdbc.queryForObject("SELECT id FROM ai_workflow_revision WHERE session_id=?",Long.class,s.id()); AiTestViews.Suite suite=testSuites.generate(s.id(),rev);
+        assertThat(suite.cases()).hasSizeGreaterThanOrEqualTo(3);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM ai_test_case WHERE suite_id=?",Integer.class,suite.id())).isEqualTo(suite.cases().size());
+    }
+
+    @Test void runsSuiteWithoutFormalSideEffects() throws Exception {
+        AuthenticatedUser user=actor(); AiWorkflowViews.Session s=service.create(new AiWorkflowRequests.CreateSession("run suite"),user);
+        String dsl=jdbc.queryForObject("SELECT v.dsl_json FROM process_version v JOIN workflow_definition d ON d.active_version_id=v.id WHERE d.code='DEMO_LEAVE'",String.class);
+        jdbc.update("INSERT INTO ai_workflow_revision(session_id,revision_no,source,process_draft_json,model,prompt_template_version) VALUES(?,1,'AI',?,'fake','v1')",s.id(),dsl);Long rev=jdbc.queryForObject("SELECT id FROM ai_workflow_revision WHERE session_id=?",Long.class,s.id());
+        AiTestViews.Suite suite=testSuites.generate(s.id(),rev);int before=jdbc.queryForObject("SELECT COUNT(*) FROM process_instance",Integer.class);AiTestViews.Run run=testSuites.run(suite.id());
+        assertThat(run.results()).hasSize(suite.cases().size());assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM process_instance",Integer.class)).isEqualTo(before);
     }
 
     private AuthenticatedUser actor() {

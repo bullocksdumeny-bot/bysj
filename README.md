@@ -66,6 +66,18 @@ mvn test
 mvn package
 ```
 
+## AI 辅助建模闭环
+
+管理端 AI 页面通过后端 API 创建会话、保存澄清、生成结构化草稿，随后运行确定性验证、边界测试套件和无副作用沙盘。只有回归状态为 `REGRESSION_PASSED` 时，具备 `workflow:design` 权限的用户才能接受草稿；接受只创建未发布的可编辑表单/流程草稿，不会发布正式版本。AI Key 只从后端环境变量读取。
+
+真实 MySQL 集成验收：
+
+```powershell
+./deploy/run-integration-tests.ps1 -StartDatabase -StopAfter
+```
+
+AI 真实供应商冒烟必须显式设置 `AI_REAL_SMOKE_TEST=true` 和 `AI_ENABLED=true`；没有 Key 时该测试明确不执行，不得将 Fake Gateway 结果当作真实模型结果。
+
 ```bash
 cd frontend
 npm install

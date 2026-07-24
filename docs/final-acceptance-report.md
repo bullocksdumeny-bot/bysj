@@ -27,3 +27,14 @@ cd ../frontend; npm run test -- --run; npm run build
 ## 已知限制
 
 真实 AI 供应商适配、完整三类业务种子、全量 Playwright 角色链路和真实性能数据仍需在部署环境完成后补录；当前仓库不伪造这些结果。
+## 2026-07-24 evidence update
+
+- Backend ordinary tests and `mvn verify`: passed.
+- Real MySQL integration runner: 28 tests, 0 failures, 0 errors, 0 skipped; includes the AI closed-loop HTTP Accept path.
+- Frontend Vitest: 12 tests passed; production build passed.
+- Playwright: 1 Chromium smoke test passed. This is an AI-entry smoke test, not the complete multi-role equipment business chain.
+- Compose configuration for production and isolated integration MySQL: parsed successfully.
+- Explicit DeepSeek gateway smoke: passed when `AI_REAL_SMOKE_TEST=true` and a local key was available; no key or response was persisted.
+- Reproducible experiment inputs are in `docs/experiments/requirements.jsonl`; no performance metrics are claimed until the service-backed runner is executed.
+
+The remaining final-acceptance gaps are the full multi-role browser business chain, a real DeepSeek business-level golden-path artifact, and populated performance/AI evaluation result files. These are intentionally not represented as completed results.

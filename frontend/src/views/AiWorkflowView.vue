@@ -8,6 +8,8 @@ const sessionId = ref<number | null>(null)
 const draft = ref<any>(null)
 const validation = ref<any>(null)
 const loading = ref(false)
+const suite = ref<any>(null)
+const run = ref<any>(null)
 
 async function generate() {
   if (!requirement.value.trim()) return
@@ -18,6 +20,11 @@ async function generate() {
     if (draft.value.processDraft) validation.value = (await http.post(`/ai/workflow/sessions/${sessionId.value}/validate`, { processDraft: draft.value.processDraft })).data.data
   } catch (e: any) { ElMessage.error(e?.response?.data?.message || 'AI生成失败') } finally { loading.value = false }
 }
+async function createSuite() {
+  if (!draft.value?.revisionId || !sessionId.value) return
+  suite.value = (await http.post(`/ai/workflow/sessions/${sessionId.value}/revisions/${draft.value.revisionId}/test-suite`)).data.data
+}
+async function runSuite() { if (suite.value) run.value = (await http.post(`/ai/workflow/test-suites/${suite.value.id}/run`)).data.data }
 </script>
 
 <template>
@@ -40,6 +47,14 @@ async function generate() {
         <el-tab-pane label="表单草稿"><pre>{{ JSON.stringify(draft.formDraft, null, 2) }}</pre></el-tab-pane>
         <el-tab-pane label="流程DSL"><pre>{{ JSON.stringify(draft.processDraft, null, 2) }}</pre></el-tab-pane>
       </el-tabs>
+      <el-divider />
+      <el-button @click="createSuite">生成边界测试套件</el-button>
+      <el-button v-if="suite" type="primary" @click="runSuite">批量沙盘运行</el-button>
+      <el-alert v-if="suite" type="info" :closable="false" style="margin-top:12px" :title="`测试套件 ${suite.status}，用例 ${suite.cases?.length || 0} 条`" />
+      <el-table v-if="run" :data="run.results" style="margin-top:12px">
+        <el-table-column prop="caseId" label="用例" />
+        <el-table-column prop="status" label="结果" />
+      </el-table>
     </el-card>
   </section>
 </template>

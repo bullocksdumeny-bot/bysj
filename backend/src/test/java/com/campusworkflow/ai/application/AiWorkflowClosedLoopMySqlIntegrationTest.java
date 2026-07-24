@@ -103,6 +103,23 @@ class AiWorkflowClosedLoopMySqlIntegrationTest {
         jdbc.update("UPDATE ai_workflow_session SET status='REGRESSION_PASSED' WHERE id=?",created.path("id").asLong());String other=loginToken("student");mvc.perform(post("/api/v1/ai/workflow/sessions/"+created.path("id").asLong()+"/accept").header("Authorization","Bearer "+other).contentType("application/json").content("{\"revisionId\":1,\"expectedSessionVersion\":0}")).andExpect(status().isForbidden());assertThat(id).isPositive();
     }
 
+    @Test void HTTPGoldenPathAcceptsOnlyAfterSandboxRegression() throws Exception {
+        String token=loginToken("designer");
+        JsonNode created=mapper.readTree(mvc.perform(post("/api/v1/ai/workflow/sessions").header("Authorization","Bearer "+token).contentType("application/json").content("{\"requirement\":\"请假超过3天增加学院负责人审批\"}")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).path("data");
+        long sessionId=created.path("id").asLong();
+        JsonNode draft=mapper.readTree(mvc.perform(post("/api/v1/ai/workflow/sessions/"+sessionId+"/generate").header("Authorization","Bearer "+token).contentType("application/json").content("{\"requirement\":\"请假超过3天增加学院负责人审批\"}")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).path("data");
+        assertThat(draft.path("status").asText()).isEqualTo("DRAFT_GENERATED");
+        long revisionId=draft.path("revisionId").asLong();
+        JsonNode suite=mapper.readTree(mvc.perform(post("/api/v1/ai/workflow/sessions/"+sessionId+"/revisions/"+revisionId+"/test-suite").header("Authorization","Bearer "+token)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).path("data");
+        JsonNode run=mapper.readTree(mvc.perform(post("/api/v1/ai/workflow/test-suites/"+suite.path("id").asLong()+"/run").header("Authorization","Bearer "+token)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).path("data");
+        assertThat(run.path("status").asText()).isEqualTo("PASSED");
+        String sessionBody=mvc.perform(get("/api/v1/ai/workflow/sessions/"+sessionId).header("Authorization","Bearer "+token)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        JsonNode session=mapper.readTree(sessionBody).path("data");
+        JsonNode accepted=mapper.readTree(mvc.perform(post("/api/v1/ai/workflow/sessions/"+sessionId+"/accept").header("Authorization","Bearer "+token).contentType("application/json").content(mapper.writeValueAsString(Map.of("revisionId",revisionId,"expectedSessionVersion",session.path("version").asInt())))).andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).path("data");
+        assertThat(accepted.asLong()).isPositive();
+        assertThat(jdbc.queryForObject("SELECT status FROM workflow_definition WHERE id=?",String.class,accepted.asLong())).isEqualTo("DRAFT");
+    }
+
     private String loginToken(String username) throws Exception {String body=mapper.writeValueAsString(Map.of("username",username,"password",System.getenv("DEMO_PASSWORD")));return mapper.readTree(mvc.perform(post("/api/v1/auth/login").contentType("application/json").content(body)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).path("data").path("accessToken").asText();}
 
     private AuthenticatedUser actor() {

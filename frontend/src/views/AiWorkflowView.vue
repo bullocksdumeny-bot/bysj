@@ -10,13 +10,16 @@ const validation = ref<any>(null)
 const loading = ref(false)
 const suite = ref<any>(null)
 const run = ref<any>(null)
+const session = ref<any>(null)
+const acceptedDraftId = ref<number | null>(null)
 
 async function generate() {
   if (!requirement.value.trim()) return
   loading.value = true
   try {
-    if (!sessionId.value) sessionId.value = (await http.post('/ai/workflow/sessions', { requirement: requirement.value })).data.data.id
+    if (!sessionId.value) { session.value = (await http.post('/ai/workflow/sessions', { requirement: requirement.value })).data.data; sessionId.value = session.value.id }
     draft.value = (await http.post(`/ai/workflow/sessions/${sessionId.value}/generate`, { requirement: requirement.value })).data.data
+    session.value = (await http.get(`/ai/workflow/sessions/${sessionId.value}`)).data.data
     if (draft.value.processDraft) validation.value = (await http.post(`/ai/workflow/sessions/${sessionId.value}/validate`, { processDraft: draft.value.processDraft })).data.data
   } catch (e: any) { ElMessage.error(e?.response?.data?.message || 'AI生成失败') } finally { loading.value = false }
 }
@@ -25,6 +28,14 @@ async function createSuite() {
   suite.value = (await http.post(`/ai/workflow/sessions/${sessionId.value}/revisions/${draft.value.revisionId}/test-suite`)).data.data
 }
 async function runSuite() { if (suite.value) run.value = (await http.post(`/ai/workflow/test-suites/${suite.value.id}/run`)).data.data }
+async function acceptDraft() {
+  if (!sessionId.value || !draft.value?.revisionId) return
+  try {
+    session.value = (await http.get(`/ai/workflow/sessions/${sessionId.value}`)).data.data
+    acceptedDraftId.value = (await http.post(`/ai/workflow/sessions/${sessionId.value}/accept`, { revisionId: draft.value.revisionId, expectedSessionVersion: session.value.version })).data.data
+    ElMessage.success('已接受为可编辑草稿，尚未发布')
+  } catch (e: any) { ElMessage.error(e?.response?.data?.message || '接受失败：请先通过回归测试') }
+}
 </script>
 
 <template>
@@ -50,6 +61,8 @@ async function runSuite() { if (suite.value) run.value = (await http.post(`/ai/w
       <el-divider />
       <el-button @click="createSuite">生成边界测试套件</el-button>
       <el-button v-if="suite" type="primary" @click="runSuite">批量沙盘运行</el-button>
+      <el-button v-if="run?.status === 'PASSED'" type="success" @click="acceptDraft">人工接受为可编辑草稿</el-button>
+      <el-alert v-if="acceptedDraftId" type="success" :closable="false" style="margin-top:12px" :title="`已创建草稿流程 #${acceptedDraftId}（未发布）`" />
       <el-alert v-if="suite" type="info" :closable="false" style="margin-top:12px" :title="`测试套件 ${suite.status}，用例 ${suite.cases?.length || 0} 条`" />
       <el-table v-if="run" :data="run.results" style="margin-top:12px">
         <el-table-column prop="caseId" label="用例" />

@@ -15,7 +15,7 @@ class EmptyDatabaseMigrationIntegrationTest {
         String database = "stage61_empty_" + System.nanoTime();
         String host = System.getenv().getOrDefault("TEST_MYSQL_ADMIN_URL", "jdbc:mysql://localhost:3306/");
         String user = System.getenv().getOrDefault("TEST_MYSQL_ADMIN_USERNAME", "root");
-        String password = System.getenv().getOrDefault("TEST_MYSQL_ADMIN_PASSWORD", "change-root-password");
+        String password = System.getenv("TEST_MYSQL_ADMIN_PASSWORD");
         try {
             try (var connection = DriverManager.getConnection(host, user, password);
                  var statement = connection.createStatement()) {
@@ -24,7 +24,7 @@ class EmptyDatabaseMigrationIntegrationTest {
             String url = host + database + "?useSSL=false&allowPublicKeyRetrieval=true";
             var result = Flyway.configure().dataSource(url, user, password)
                     .locations("classpath:db/migration").load().migrate();
-            assertThat(result.migrationsExecuted).isEqualTo(11);
+            assertThat(result.migrationsExecuted).isEqualTo(12);
             try (var connection = DriverManager.getConnection(url, user, password);
                  var statement = connection.createStatement();
                  var rows = statement.executeQuery("""

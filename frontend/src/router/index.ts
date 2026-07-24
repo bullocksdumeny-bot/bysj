@@ -11,6 +11,7 @@ const FormCenterView = () => import('../views/FormCenterView.vue')
 const ProcessDefinitionsView = () => import('../views/ProcessDefinitionsView.vue')
 const ProcessValidationReportView = () => import('../views/ProcessValidationReportView.vue')
 const TaskInboxView = () => import('../views/TaskInboxView.vue')
+const AiWorkflowView = () => import('../views/AiWorkflowView.vue')
 
 const router = createRouter({
   history: createWebHistory(),
@@ -57,6 +58,12 @@ const router = createRouter({
           name: 'admin-tasks',
           component: TaskInboxView,
           meta: { permission: 'workflow:task:handle' },
+        },
+        {
+          path: 'ai-workflow',
+          name: 'admin-ai-workflow',
+          component: AiWorkflowView,
+          meta: { permission: 'workflow:design' },
         },
       ],
     },

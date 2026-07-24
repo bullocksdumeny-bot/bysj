@@ -29,6 +29,7 @@ async function logout() {
         <el-menu-item v-if="auth.hasPermission('workflow:task:handle')" index="/admin/tasks">
           我的待办
         </el-menu-item>
+        <el-menu-item v-if="auth.hasPermission('workflow:design')" index="/admin/ai-workflow">AI辅助建模</el-menu-item>
       </el-menu>
     </el-aside>
     <el-container>

@@ -2,6 +2,9 @@ package com.campusworkflow.ai.application;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.campusworkflow.form.schema.FormSchema;
+import com.campusworkflow.form.schema.FieldType;
+import com.campusworkflow.workflowdesign.dsl.ProcessDsl;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
@@ -31,5 +34,10 @@ class ConfiguredAiBusinessSmokeTest {
         }
         assertThat(output.path("formDraft").path("fields").isArray()).isTrue();
         assertThat(output.path("processDraft").path("nodes").isArray()).isTrue();
+        FormSchema schema = mapper.treeToValue(output.path("formDraft"), FormSchema.class);
+        assertThat(schema.fields()).anyMatch(field -> field.stableKey().equals("leaveDays") && field.type() == FieldType.NUMBER);
+        assertThat(schema.fields()).anyMatch(field -> field.stableKey().equals("reason") && field.type() == FieldType.TEXTAREA);
+        ProcessDsl dsl = mapper.treeToValue(output.path("processDraft"), ProcessDsl.class);
+        assertThat(dsl.nodes()).isNotEmpty();
     }
 }

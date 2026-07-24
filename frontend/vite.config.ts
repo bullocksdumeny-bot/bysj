@@ -5,6 +5,16 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   return {
     plugins: [vue()],
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks: {
+            vue: ['vue', 'vue-router', 'pinia'],
+            element: ['element-plus'],
+          },
+        },
+      },
+    },
     server: {
       port: 5173,
       proxy: {
@@ -16,4 +26,3 @@ export default defineConfig(({ mode }) => {
     },
   }
 })
-

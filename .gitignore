@@ -13,6 +13,7 @@
 **/dist/
 **/coverage/
 reports/
+**/test-results/
 *.log
 logs/
 data/
